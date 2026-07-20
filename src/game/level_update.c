@@ -11,7 +11,9 @@
 #include "engine/math_util.h"
 #include "engine/graph_node.h"
 #include "area.h"
+#include "screen_transition.h"
 #include "save_file.h"
+#include "interaction.h"
 #include "sound_init.h"
 #include "mario.h"
 #include "camera.h"
@@ -479,6 +481,7 @@ void warp_level(void) {
     level_control_timer(TIMER_CONTROL_HIDE);
 
     load_area(sWarpDest.areaIdx);
+
     init_mario_after_warp();
 }
 

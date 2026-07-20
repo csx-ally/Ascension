@@ -7,7 +7,9 @@ static const Lights1 star_seg3_lights_0302A6D8 = gdSPDefLights1(
 );
 
 // 0x0302A6F0
-ALIGNED8 static const Texture star_seg3_texture_0302A6F0[] = {
+// 'static const' removed: tinted at runtime by practice/misc_colors.c
+// (custom star colors rewrite this gradient in RDRAM via segmented_to_virtual)
+ALIGNED8 Texture star_seg3_texture_0302A6F0[] = {
 #include "actors/star/star_surface.rgba16.inc.c"
 };
 

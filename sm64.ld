@@ -5,11 +5,11 @@ OUTPUT_ARCH (mips)
 #include "segments.h"
 #include "config.h"
 
-#ifndef USE_EXT_RAM
+/* Practice fork: segments are pinned to their retail addresses in BOTH
+   layouts. The old USE_EXT_RAM build let engine/framebuffers float and put the
+   pool into the Expansion Pak, which changed the RDRAM access pattern and made
+   the RDP faster than a vanilla cart (= missing lag frames). */
 #define ADDR_OR_ALIGN(addr) (addr)
-#else
-#define ADDR_OR_ALIGN(addr) ALIGN(0x1000)
-#endif
 
 #define BEGIN_SEG(name, addr) \
     _##name##SegmentStart = ADDR(.name); \
@@ -501,7 +501,7 @@ SECTIONS
 #endif
         BUILD_DIR/lib/rsp.o(.text);
 #else
-        BUILD_DIR/src/game*.o(.text);
+        BUILD_DIR/src/game*.o(EXCLUDE_FILE(*practice*) .text);
         BUILD_DIR/src/audio*.o(.text);
         BUILD_DIR/libultra.a:parameters.o(.text);
         BUILD_DIR/libultra.a:osSetTime.o(.text);
@@ -671,7 +671,7 @@ SECTIONS
         BUILD_DIR/src/game/obj_behaviors_2.o(.data*);
 #ifndef VERSION_EU
         /* wildcard doesn't match on EU due to files being moved to engine/ */
-        BUILD_DIR/src/game*.o(.data*);
+        BUILD_DIR/src/game*.o(EXCLUDE_FILE(*practice*) .data*);
 #endif
 #if defined(VERSION_SH) || defined(VERSION_CN)
         BUILD_DIR/src/audio/synthesis_sh.o(.data*);
@@ -811,7 +811,7 @@ SECTIONS
         BUILD_DIR/src/game/obj_behaviors.o(.rodata*);
         BUILD_DIR/src/game/obj_behaviors_2.o(.rodata*);
 #if defined(VERSION_JP) || defined(VERSION_US)
-        BUILD_DIR/src/game*.o(.rodata*);
+        BUILD_DIR/src/game*.o(EXCLUDE_FILE(*practice*) .rodata*);
 #endif
 #if defined(VERSION_SH) || defined(VERSION_CN)
         BUILD_DIR/src/audio/synthesis_sh.o(.rodata*);
@@ -890,6 +890,10 @@ SECTIONS
     }
     END_SEG(main)
 
+    /* (congruence pin REMOVED in: with every source hook
+       ported to the patch pipeline the practice main image is byte-identical
+       to the pure build, so the natural noload start is already congruent —
+       the forced ALIGN would instead bump the BSS one 16K page up.) */
     BEGIN_NOLOAD(main)
     {
         BUILD_DIR/src/game/cn_common_syms_1.o(.bss*);
@@ -933,7 +937,7 @@ SECTIONS
         BUILD_DIR/src/game/obj_behaviors.o(.bss*);
         BUILD_DIR/src/game/obj_behaviors_2.o(.bss*);
 #if !defined(VERSION_EU) && !defined(VERSION_CN)
-        BUILD_DIR/src/game*.o(.bss*);
+        BUILD_DIR/src/game*.o(EXCLUDE_FILE(*practice*) .bss*);
 #endif
         BUILD_DIR/src/audio/external.o(.bss*);
 #ifdef VERSION_EU
@@ -1338,6 +1342,49 @@ SECTIONS
     }
     END_SEG(assets)
 
+#if PRACTICE_ROM
+    /* Practice segment — Expansion Pak base (0x80400000). Keeping all practice
+       code/data OUT of the game's retail 4 MB map preserves the vanilla RDRAM
+       access pattern (= vanilla lag frames). Placed at the very END of the ROM
+       (batch 3) so every vanilla data segment keeps its retail-equal ROM
+       offset — the ROM-offset immediates baked into setup_game_memory/
+       audio_init then match the pure build byte-for-byte. The PATCHED
+       entry_point (tools/practice_patch.py loader) DMAs this image to
+       0x80400000 before the OS boots; practice_entry clears its BSS.
+       Must end below the savestate slots (SEG_PRACTICE_END). */
+    /* park the segment BEHIND vanilla's REAL data end (0x7CC6C0). Our
+       toolchain builds the sound banks slightly SMALLER than retail, so
+       __romPos here sits short of where retail data actually ends —
+       tools/audio_splice.py copies the retail audio bytes 1:1 over that span
+       (the deviation is a REAL-HARDWARE BOOT-FREEZE at the first fanfare;
+       emulators tolerate it). Without this gap the splice would clobber the
+       practice image. */
+    ASSERT(__romPos <= 0x7D0000, "Error: vanilla ROM grew past the practice base - bump it.")
+    __romPos = 0x7D0000;
+    BEGIN_SEG(practice, SEG_PRACTICE)
+    {
+        /* boot continuation + hook trampolines FIRST: the per-frame stubs
+           stay on few, stable I-cache lines */
+        BUILD_DIR/asm/practice_entry.o(.text*);
+        BUILD_DIR/asm/practice_trampolines.o(.text*);
+        /* cache-coloring offset REMOVED — it was config-dependent + BRITTLE
+           (needed a re-sweep after every code change) for a marginal ~2 frames on
+           the heavy config (which was actually best at offset 0). Not worth the
+           maintenance burden on a living project. The real framework win was the
+           set_mario_action hook removal (-12). */
+        BUILD_DIR/src/game/practice*.o(.text*);
+        BUILD_DIR/src/game/practice*.o(.data*);
+        BUILD_DIR/src/game/practice*.o(.rodata*);
+        . = ALIGN(0x10);
+    }
+    END_SEG(practice)
+    BEGIN_NOLOAD(practice)
+    {
+        BUILD_DIR/src/game/practice*.o(.bss*);
+    }
+    END_NOLOAD(practice)
+#endif
+
     /* Discard everything not specifically mentioned above. */
     /DISCARD/ :
     {
@@ -1348,4 +1395,7 @@ SECTIONS
     ASSERT((_mainSegmentNoloadEnd <= _engineSegmentStart), "Error: main segment extended into engine.")
     ASSERT((_engineSegmentNoloadEnd <= _framebuffersSegmentNoloadStart), "Error: engine segment extended into framebuffers.")
     ASSERT((_framebuffersSegmentNoloadEnd <= RDRAM_END), "Error: framebuffers segment extended past RDRAM end")
+#if PRACTICE_ROM
+    ASSERT((_practiceSegmentNoloadEnd <= SEG_PRACTICE_END), "Error: practice segment extended into the savestate slots.")
+#endif
 }

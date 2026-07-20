@@ -32,8 +32,9 @@ static Trajectory const *sPlatformOnTrackPaths[] = {
 
 /**
  * Despawn all track balls and enter the init action.
+ * (de-static'd for the practice carpet-timer replacement copy — byte-neutral)
  */
-static void platform_on_track_reset(void) {
+void platform_on_track_reset(void) {
     o->oAction = PLATFORM_ON_TRACK_ACT_INIT;
     // This will cause the track balls to all despawn
     o->oPlatformOnTrackBaseBallIndex += 99;
@@ -112,8 +113,9 @@ static void platform_on_track_act_init(void) {
 
 /**
  * Wait for mario to stand on the platform for 20 frames, then begin moving.
+ * (de-static'd for the practice carpet-timer replacement copy — byte-neutral)
  */
-static void platform_on_track_act_wait_for_mario(void) {
+void platform_on_track_act_wait_for_mario(void) {
     if (gMarioObject->platform == o) {
         if (o->oTimer > 20) {
             o->oAction = PLATFORM_ON_TRACK_ACT_MOVE_ALONG_TRACK;

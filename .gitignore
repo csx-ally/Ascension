@@ -70,3 +70,18 @@ build/*
 !/sound/**/*custom*/**/*.aiff
 !/assets/**/*custom*.bin
 !/assets/**/*custom*/**/*.bin
+
+# ROMs / dumps — never commit (any naming, any extension)
+*.n64
+*.v64
+baserom.*
+
+# savestates / ghost recordings
+*.st
+*.uhg
+*.fla
+*.sra
+*.eep
+
+# python
+__pycache__/

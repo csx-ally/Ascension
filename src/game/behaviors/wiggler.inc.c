@@ -151,7 +151,7 @@ void wiggler_init_segments(void) {
     }
 
 #if defined(VERSION_EU) || defined(AVOID_UB)
-    o->oHealth = 4; // This fixes Wiggler reading UB on his first frame of his acceleration, as his health is not set.
+    o->oHealth = 4;
 #endif
 }
 

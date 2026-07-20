@@ -659,6 +659,8 @@ void thread5_game_loop(UNUSED void *arg) {
 #endif
 
     save_file_load_all();
+    /* Practice savefile defaults: now a one-shot inside the
+       practice_global_update detour — this vanilla file stays byte-pure. */
 
     set_vblank_handler(2, &gGameVblankHandler, &gGameVblankQueue, (OSMesg) 1);
 
@@ -686,6 +688,9 @@ void thread5_game_loop(UNUSED void *arg) {
             osContStartReadData(&gSIEventMesgQueue);
         }
 
+        /* Practice hooks: audio-mode enforce + global update now run via
+           BOOT-PATCH entry detours (audio_game_loop_tick / level_script_execute,
+           see tools/practice_hooks.py) — this vanilla file stays byte-pure. */
         audio_game_loop_tick();
         select_gfx_pool();
         read_controller_inputs();

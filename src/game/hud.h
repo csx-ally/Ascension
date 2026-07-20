@@ -23,5 +23,6 @@ enum CameraHUDLut {
 
 void set_hud_camera_status(s16 status);
 void render_hud(void);
+void hud_reset_power_meter(void);
 
 #endif // HUD_H

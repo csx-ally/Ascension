@@ -9,7 +9,7 @@ default: all
 DEFINES :=
 
 #==============================================================================#
-# Build Options                                                                #
+# Build Options #
 #==============================================================================#
 
 # These options can either be set by building with 'make SETTING=value'.
@@ -20,19 +20,19 @@ TARGET_N64 ?= 1
 
 
 # COMPILER - selects the C compiler to use
-#   ido - uses the SGI IRIS Development Option compiler, which is used to build
-#         an original matching N64 ROM
-#   gcc - uses the GNU C Compiler
+# ido - uses the SGI IRIS Development Option compiler, which is used to build
+# an original matching N64 ROM
+# gcc - uses the GNU C Compiler
 COMPILER ?= ido
 $(eval $(call validate-option,COMPILER,ido gcc))
 
 
 # VERSION - selects the version of the game to build
-#   jp - builds the 1996 Japanese version
-#   us - builds the 1996 North American version
-#   eu - builds the 1997 PAL version
-#   sh - builds the 1997 Japanese Shindou version, with rumble pak support
-#   cn - builds the 2003 Chinese iQue version
+# jp - builds the 1996 Japanese version
+# us - builds the 1996 North American version
+# eu - builds the 1997 PAL version
+# sh - builds the 1997 Japanese Shindou version, with rumble pak support
+# cn - builds the 2003 Chinese iQue version
 VERSION ?= us
 $(eval $(call validate-option,VERSION,jp us eu sh cn))
 
@@ -72,11 +72,11 @@ TARGET := sm64.$(VERSION)
 
 
 # GRUCODE - selects which RSP microcode to use.
-#   f3d_old - default for JP and US versions
-#   f3d_new - default for EU and Shindou versions
-#   f3dex   -
-#   f3dex2  -
-#   f3dzex  - newer, experimental microcode used in Animal Crossing
+# f3d_old - default for JP and US versions
+# f3d_new - default for EU and Shindou versions
+# f3dex -
+# f3dex2 -
+# f3dzex - newer, experimental microcode used in Animal Crossing
 $(eval $(call validate-option,GRUCODE,f3d_old f3dex f3dex2 f3d_new f3dzex))
 
 ifeq      ($(GRUCODE),f3d_old)
@@ -94,8 +94,8 @@ endif
 
 
 # USE_QEMU_IRIX - when ido is selected, select which way to emulate IRIX programs
-#   1 - use qemu-irix
-#   0 - statically recompile the IRIX programs
+# 1 - use qemu-irix
+# 0 - statically recompile the IRIX programs
 USE_QEMU_IRIX ?= 0
 $(eval $(call validate-option,USE_QEMU_IRIX,0 1))
 
@@ -117,8 +117,8 @@ endif
 
 
 # NON_MATCHING - whether to build a matching, identical copy of the ROM
-#   1 - enable some alternate, more portable code that does not produce a matching ROM
-#   0 - build a matching ROM
+# 1 - enable some alternate, more portable code that does not produce a matching ROM
+# 0 - build a matching ROM
 NON_MATCHING ?= 0
 $(eval $(call validate-option,NON_MATCHING,0 1))
 
@@ -133,8 +133,8 @@ endif
 
 
 # COMPARE - whether to verify the SHA-1 hash of the ROM after building
-#   1 - verifies the SHA-1 hash of the selected version of the game
-#   0 - does not verify the hash
+# 1 - verifies the SHA-1 hash of the selected version of the game
+# 0 - does not verify the hash
 COMPARE ?= 1
 $(eval $(call validate-option,COMPARE,0 1))
 
@@ -174,8 +174,31 @@ endif
 
 DEFINES += _FINALROM=1
 
+# Practice ROM: use Expansion Pak space for the game pool so the engine/framebuffer
+# segments are linker-placed right after `main` (no fixed SEG_ENGINE ceiling).
+# Reaches both the C build and the sm64.ld preprocessing via CPPFLAGS/DEF_INC_CFLAGS.
+# Savestates move to the top of RAM (see segments.h SEG_POOL_END + savestates.c).
+DEFINES += USE_EXT_RAM=1
+
+# VANILLA-PURE architecture:
+# PRACTICE_ROM=1 (default) — practice build (hooks compiled in; later: patch pipeline)
+# PRACTICE_ROM=0 — byte-identical vanilla build (sha1 == baserom; the
+# base image every practice feature is patched ONTO).
+# Reaches C, lib, asm and the sm64.ld preprocessing exactly like USE_EXT_RAM.
+PRACTICE_ROM ?= 1
+DEFINES += PRACTICE_ROM=$(PRACTICE_ROM)
+# PRACTICE_EMU: build variant. 0 = N64/console (settings in EEPROM 16k, ghosts on
+# SD — the proven console path). 1 = EMU/PJ64 (settings + ghosts via the plugin
+# bridge). One codebase; the flag picks the persistence path at compile time so the
+# console build never touches the (runtime-fragile) EMU detection. Default 0 (N64).
+PRACTICE_EMU ?= 0
+DEFINES += PRACTICE_EMU=$(PRACTICE_EMU)
+# Since M4 the practice segment is loaded by the PATCHED entry point — an
+# unpatched =1 ROM would not boot its practice code. Patch by default.
+PRACTICE_PATCH ?= $(PRACTICE_ROM)
+
 #==============================================================================#
-# Universal Dependencies                                                       #
+# Universal Dependencies #
 #==============================================================================#
 
 TOOLS_DIR := tools
@@ -214,12 +237,23 @@ endif
 
 
 #==============================================================================#
-# Target Executable and Sources                                                #
+# Target Executable and Sources #
 #==============================================================================#
 
 BUILD_DIR_BASE := build
-# BUILD_DIR is the location where all build artifacts are placed
+# BUILD_DIR is the location where all build artifacts are placed.
+# Each build VARIANT gets its own directory so switching variants can never reuse
+# stale objects (the -D defines below are NOT in the dependency graph):
+# PRACTICE_ROM=0 -> <ver>_pure (vanilla-pure base)
+# PRACTICE_EMU=1 -> <ver>_emu (Project64 1.6: settings+ghosts via the plugin)
+# else -> <ver> (N64/console: EEPROM 16k + SD ghosts)
+ifeq ($(PRACTICE_ROM),0)
+BUILD_DIR      := $(BUILD_DIR_BASE)/$(VERSION)_pure
+else ifeq ($(PRACTICE_EMU),1)
+BUILD_DIR      := $(BUILD_DIR_BASE)/$(VERSION)_emu
+else
 BUILD_DIR      := $(BUILD_DIR_BASE)/$(VERSION)
+endif
 ROM            := $(BUILD_DIR)/$(TARGET).z64
 ELF            := $(BUILD_DIR)/$(TARGET).elf
 LIBULTRA       := $(BUILD_DIR)/libultra.a
@@ -233,7 +267,7 @@ ACTOR_DIR      := actors
 LEVEL_DIRS     := $(patsubst levels/%,%,$(dir $(wildcard levels/*/header.h)))
 
 # Directories containing source files
-SRC_DIRS := src src/engine src/game src/audio src/menu src/buffers actors levels bin data assets asm lib sound
+SRC_DIRS := src src/engine src/game src/game/practice src/audio src/menu src/buffers actors levels bin data assets asm lib sound
 BIN_DIRS := bin bin/$(VERSION)
 
 ifeq ($(VERSION),cn)
@@ -300,7 +334,7 @@ endif
 
 
 #==============================================================================#
-# Compiler Options                                                             #
+# Compiler Options #
 #==============================================================================#
 
 IQUE_EGCS_PATH := $(TOOLS_DIR)/ique_egcs
@@ -419,7 +453,7 @@ endif
 export LANG := C
 
 #==============================================================================#
-# Miscellaneous Tools                                                          #
+# Miscellaneous Tools #
 #==============================================================================#
 
 # N64 tools
@@ -469,7 +503,7 @@ define print
 endef
 
 #==============================================================================#
-# Main Targets                                                                 #
+# Main Targets #
 #==============================================================================#
 
 all: $(ROM)
@@ -547,7 +581,7 @@ $(BUILD_DIR)/src/game/ingame_menu.o: $(BUILD_DIR)/include/text_strings.h
 
 
 #==============================================================================#
-# Texture Generation                                                           #
+# Texture Generation #
 #==============================================================================#
 TEXTURE_ENCODING := u8
 
@@ -572,7 +606,7 @@ $(BUILD_DIR)/%.ci4: %.ci4.png
 
 
 #==============================================================================#
-# Compressed Segment Generation                                                #
+# Compressed Segment Generation #
 #==============================================================================#
 
 # Link segment file to resolve external labels
@@ -606,7 +640,7 @@ $(BUILD_DIR)/%.mio0.o: $(BUILD_DIR)/%.mio0
 
 
 #==============================================================================#
-# Sound File Generation                                                        #
+# Sound File Generation #
 #==============================================================================#
 
 $(BUILD_DIR)/%.table: %.aiff
@@ -654,7 +688,7 @@ $(SOUND_BIN_DIR)/%.m64: $(SOUND_BIN_DIR)/%.o
 
 
 #==============================================================================#
-# Generated Source Code Files                                                  #
+# Generated Source Code Files #
 #==============================================================================#
 
 # Convert binary file to a comma-separated list of byte values for inclusion in C code
@@ -714,7 +748,7 @@ $(GLOBAL_ASM_DEP).$(NON_MATCHING):
 
 
 #==============================================================================#
-# Compilation Recipes                                                          #
+# Compilation Recipes #
 #==============================================================================#
 
 # Compile C code
@@ -922,7 +956,28 @@ ifeq ($(VERSION),cn) # cn has no checksums
 	$(V)$(OBJCOPY) $(PAD_TO_GAP_FILL) $< $(@) -O binary
 else
 	$(V)$(OBJCOPY) $(PAD_TO_GAP_FILL) $< $(@:.z64=.bin) -O binary
+# audio splice: our sound pipeline emits smaller-than-retail bank metadata;
+# the deviation REAL-HARDWARE-freezes the boot at the first fanfare frame
+# (emulators tolerate it). Retail audio bytes are spliced in 1:1 BEFORE the
+# checksum; the practice patcher runs after, so hook words inside the span
+# survive. Bounds are version-specific (see tools/audio_splice.py).
+ifeq ($(VERSION),us)
+	$(V)$(if $(wildcard baserom.us.z64),python3 $(TOOLS_DIR)/audio_splice.py $(@:.z64=.bin) baserom.us.z64 0xD471E 0x7CC6C0,)
+endif
+ifeq ($(VERSION),jp)
+	$(V)$(if $(wildcard baserom.jp.z64),python3 $(TOOLS_DIR)/audio_splice.py $(@:.z64=.bin) baserom.jp.z64 0xD3676 0x761BE0,)
+endif
 	$(V)$(N64CKSUM) $(@:.z64=.bin) $@
+endif
+# VANILLA-PURE patch pipeline: opt-in via PRACTICE_PATCH=1.
+# Applies the entry-point loader + the hook table (tools/practice_hooks.py) as
+# in-place word patches and re-checksums. With --base it also PROVES the vanilla
+# regions are byte-identical to the pure build outside the listed patch words
+# (batch 3 complete: the check is STRICT — any drift fails the build).
+ifeq ($(PRACTICE_PATCH),1)
+	$(V)python3 $(TOOLS_DIR)/practice_patch.py --rom $@ --map $(BUILD_DIR)/$(TARGET).map \
+		$(if $(wildcard $(BUILD_DIR_BASE)/$(VERSION)_pure/$(TARGET).z64),--base $(BUILD_DIR_BASE)/$(VERSION)_pure/$(TARGET).z64,) \
+		--ver $(VERSION) --report $(BUILD_DIR)/patch_report.txt --cksum-tool $(N64CKSUM)
 endif
 
 $(BUILD_DIR)/$(TARGET).objdump: $(ELF)

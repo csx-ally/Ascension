@@ -24,6 +24,7 @@
 #include "math_util.h"
 #include "surface_collision.h"
 #include "surface_load.h"
+#include "../game/ingame_menu.h"
 
 #define CMD_GET(type, offset) (*(type *) (CMD_PROCESS_OFFSET(offset) + (u8 *) sCurrentCmd))
 
@@ -834,6 +835,8 @@ struct LevelCommand *level_script_execute(struct LevelCommand *cmd) {
     profiler_log_thread5_time(LEVEL_SCRIPT_EXECUTE);
     init_rcp();
     render_game();
+    /* Practice render hook: now a BOOT-PATCH entry detour on
+       end_master_display_list (practice_render_hook) — file stays byte-pure. */
     end_master_display_list();
     alloc_display_list(0);
 

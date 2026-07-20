@@ -198,5 +198,14 @@ s32 lvl_init_from_save_file(UNUSED s16 arg0, s32 levelNum);
 s32 lvl_set_current_level(UNUSED s16 arg0, s32 levelNum);
 s32 lvl_play_the_end_screen_sound(UNUSED s16 arg0, UNUSED s32 arg1);
 void basic_update(UNUSED s16 *arg);
+void practice_full_level_reset(void);
+s32  practice_cancel_pending_warp(void);
+s32  practice_get_play_mode(void);
+s32  practice_level_transition_active(void);
+void practice_full_level_reset_to(s16 level, s16 area, s16 warpNode, s16 arg);
+void practice_fast_area_reset_to(s16 area, s16 warpNode, s16 arg, s16 whiteFade);  /* CHANGE_AREA: instant; whiteFade=1 white, 0 default spawn fade */
+void practice_race_respawn_fx(s32 white);  /* L-reset re-race music restart + spawn fade (call AFTER the StartState restore) */
+void practice_race_free_camera(void);      /* cancel the race's restored intro/spawn camera cutscene so C-button cam input works from frame 1 */
+void practice_set_pending_act(s32 actNum);
 
 #endif // LEVEL_UPDATE_H

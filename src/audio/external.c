@@ -96,7 +96,7 @@ s32 sGameLoopTicked = 0;
 #endif
 
 u8 sDialogSpeaker[] = {
-    //       0      1      2      3      4      5      6      7      8      9
+    // 0 1 2 3 4 5 6 7 8 9
     /* 0*/ _,     BOMB,  BOMB,  BOMB,  BOMB,  KOOPA, KOOPA, KOOPA, _,     KOOPA,
     /* 1*/ _,     _,     _,     _,     _,     _,     _,     KBOMB, _,     _,
     /* 2*/ _,     BOWS1, BOWS1, BOWS1, BOWS1, BOWS1, BOWS1, BOWS1, BOWS1, BOWS1,
@@ -434,7 +434,7 @@ extern void func_802ad770(u32 bits, s8 arg);
 
 static void update_background_music_after_sound(u8 bank, u8 soundIndex);
 static void update_game_sound(void);
-static void fade_channel_volume_scale(u8 player, u8 channelId, u8 targetScale, u16 fadeTimer);
+void fade_channel_volume_scale(u8 player, u8 channelId, u8 targetScale, u16 fadeTimer); /* de-static practice unfade (byte-neutral) */
 void process_level_music_dynamics(void);
 static u8 begin_background_music_fade(u16 fadeDuration);
 void func_80320ED8(void);
@@ -731,10 +731,10 @@ struct SPTask *create_next_audio_frame_task(void) {
     // - this function computes an audio command list
     // - wait for vblank
     // - the command list is sent to the RSP (we could have sent it to the
-    //   RSP before the vblank, but that gives the RSP less time to finish)
+    // RSP before the vblank, but that gives the RSP less time to finish)
     // - wait for vblank
     // - the RSP is now expected to be finished, and we can send its output
-    //   on to the AI
+    // on to the AI
     // Here we thus send to the AI the sound that was generated two frames ago.
     if (gAiBufferLengths[index] != 0) {
         osAiSetNextBuffer(gAiBuffers[index], gAiBufferLengths[index] * 4);
@@ -862,9 +862,9 @@ static void process_sound_request(u32 bits, f32 *pos) {
 
                 // Reset freshness:
                 // - For discrete sounds, this gives the sound SOUND_MAX_FRESHNESS frames to play
-                //   before it gets deleted for being stale
+                // before it gets deleted for being stale
                 // - For continuous sounds, this gives it another 2 frames before play_sound must
-                //   be called again to keep it playing
+                // be called again to keep it playing
                 sSoundBanks[bank][soundIndex].freshness = SOUND_MAX_FRESHNESS;
             }
 
@@ -1101,9 +1101,9 @@ static void select_current_sounds(u8 bank) {
                 if (isDiscreteAndStatus >= (SOUND_DISCRETE | SOUND_STATUS_PLAYING)
                     && sSoundBanks[bank][sCurrentSound[bank][i]].soundStatus != SOUND_STATUS_STOPPED) {
 //! @bug On JP, if a discrete sound that lowers the background music is
-//  interrupted in this way, it will keep the background music low afterward.
-//  There are only a few of these sounds, and it probably isn't possible to do
-//  it in practice without using a time stop glitch like triple star spawn.
+// interrupted in this way, it will keep the background music low afterward.
+// There are only a few of these sounds, and it probably isn't possible to do
+// it in practice without using a time stop glitch like triple star spawn.
 #ifndef VERSION_JP
                     update_background_music_after_sound(bank, sCurrentSound[bank][i]);
 #endif
@@ -1721,8 +1721,9 @@ static void update_game_sound(void) {
 
 /**
  * Called from threads: thread4_sound, thread5_game_loop
+ * (de-static'd for the practice music-suppress gate detour — byte-neutral)
  */
-static void seq_player_play_sequence(u8 player, u8 seqId, u16 arg2) {
+void seq_player_play_sequence(u8 player, u8 seqId, u16 arg2) {
     u8 targetVolume;
     u8 i;
 
@@ -1799,7 +1800,7 @@ void fade_volume_scale(u8 player, u8 targetScale, u16 fadeDuration) {
 /**
  * Called from threads: thread3_main, thread4_sound, thread5_game_loop
  */
-static void fade_channel_volume_scale(u8 player, u8 channelIndex, u8 targetScale, u16 fadeDuration) {
+void fade_channel_volume_scale(u8 player, u8 channelIndex, u8 targetScale, u16 fadeDuration) {
     struct ChannelVolumeScaleFade *temp;
 
     if (gSequencePlayers[player].channels[channelIndex] != &gSequenceChannelNone) {

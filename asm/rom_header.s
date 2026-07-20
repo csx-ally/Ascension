@@ -28,12 +28,25 @@
 .word  0x00000000               /* Unknown */
 #ifdef VERSION_SH
 .ascii "SUPERMARIO64        "   /* Internal ROM name */
+#elif PRACTICE_ROM
+/* Unique internal name so emulators do NOT match the retail SM64 database entry
+   (which forces EEPROM 4k + shares the .eep save with the vanilla ROM). A
+   distinct name = its own save file + auto-detected EEPROM 16k. Exactly 20 bytes. */
+.ascii "SM64 Ascension      "   /* Internal ROM name (practice) */
 #else
 .ascii "SUPER MARIO 64      "   /* Internal ROM name */
 #endif
 .word  0x00000000               /* Unknown */
 .word  0x0000004E               /* Cartridge */
-.ascii "SM"                     /* Cartridge ID */
+/* Homebrew header: cart ID "ED" + save type in the version byte (0x3F) makes
+   flashcart menus take EEPROM 16k from the ROM itself instead of their game
+   DB (the SM64 DB entry says eeprom4k, which truncates the practice settings
+   stored past byte 512). PRACTICE_ROM=0 keeps the retail "SM" header bytes. */
+#if PRACTICE_ROM
+.ascii "ED"                     /* Cartridge ID (homebrew convention) */
+#else
+.ascii "SM"                     /* Cartridge ID (retail) */
+#endif
 
 /* Region */
 #ifdef VERSION_EU
@@ -47,8 +60,10 @@
 
 #ifdef VERSION_SH
     .byte  0x03                 /* Version (Shindou) */
+#elif PRACTICE_ROM
+    .byte  0x20                 /* Version — homebrew save type: EEPROM 16k */
 #else
-    .byte  0x00                 /* Version */
+    .byte  0x00                 /* Version (retail) */
 #endif
 
 #endif

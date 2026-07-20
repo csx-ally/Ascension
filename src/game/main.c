@@ -223,6 +223,9 @@ void handle_vblank(void) {
 
     stub_main_3();
     gNumVblanks++;
+#if 0 /* ported to the handle_vblank entry-detour boot patch */
+    frame_counter_vblank();   /* per-VI lag tracking (catches brief spikes between frames) */
+#endif
 #if defined(VERSION_SH) || defined(VERSION_CN)
     if (gResetTimer > 0 && gResetTimer < 100) {
         gResetTimer++;
@@ -333,6 +336,10 @@ void thread3_main(UNUSED void *arg) {
     setup_mesg_queues();
     alloc_pool();
     load_engine_code_segment();
+
+    /* the former sc64_debug_init call here is now a thread3_main
+       entry-detour boot patch (practice_thread3_entry_hook, see
+       tools/practice_hooks.py) — this vanilla file stays byte-pure. */
 
     create_thread(&gSoundThread, 4, thread4_sound, NULL, gThread4Stack + 0x2000, 20);
     osStartThread(&gSoundThread);
@@ -454,6 +461,64 @@ void thread1_idle(UNUSED void *arg) {
 
 void main_func(void) {
     UNUSED u8 filler[64];
+
+#if 0 /* BISECT-B restored.: BOTH boot DMA blocks are OBSOLETE — the
+         PATCHED entry_point loads the practice segment (tools/practice_patch.py
+         entry loader), and the main segment is back under the 1 MB IPL3 window.
+         Kept for reference; compiling them out makes main.o byte-pure. */
+    extern u8 _mainSegmentRomStart[];
+    extern u8 _mainSegmentRomEnd[];
+    extern u8 _mainSegmentStart[];
+
+    extern u8 _practiceSegmentRomStart[];
+    extern u8 _practiceSegmentRomEnd[];
+    extern u8 _practiceSegmentStart[];
+    extern u8 _practiceSegmentNoloadStart[];
+    extern u8 _practiceSegmentNoloadEnd[];
+    /* USE_EXT_RAM: the N64 IPL3 boot only copies the first 1 MB (0x100000) of the main
+       segment from ROM into RAM. Once the practice code pushes `main` past 1 MB, the
+       overflow stays UNLOADED (garbage) and the game crashes at boot — the engine
+       ceiling was lifted by USE_EXT_RAM but this boot-load limit was not. Copy the
+       remainder here, before anything uses it, via a raw PI DMA. The OS (and its PI
+       manager) isn't up yet, so we poke the PI registers directly. The PI was already
+       initialised by the IPL3, so this is safe. The overflow is read-only data at the
+       tail of .main (text lives at the head) and was never touched, so it isn't cached
+       — no cache invalidation needed. */
+    {
+        u32 romSize = (u32) _mainSegmentRomEnd - (u32) _mainSegmentRomStart;
+        if (romSize > 0x100000) {
+            volatile u32 *pi = (volatile u32 *) 0xA4600000;
+            u32 len = romSize - 0x100000;
+            while (pi[4] & 3) { }                                        /* PI busy? */
+            pi[0] = ((u32) _mainSegmentStart + 0x100000) & 0x1FFFFFFF;   /* DRAM addr */
+            pi[1] = 0x10000000 + (u32) _mainSegmentRomStart + 0x100000;  /* CART addr */
+            pi[3] = len - 1;                                             /* WR_LEN=go */
+            while (pi[4] & 3) { }                                        /* wait done */
+        }
+    }
+
+    /* Practice segment: lives at the Expansion Pak base (0x80400000, see
+       sm64.ld) so the game's 4 MB map stays retail-identical — vanilla RDRAM
+       access pattern = vanilla lag frames. The IPL3 does not load it, so pull
+       the image from ROM with the same raw PI DMA as above and clear its BSS.
+       Nothing has touched 0x80400000+ at this point, so the caches are cold
+       for that range and no invalidation is needed. */
+    {
+        volatile u32 *pi = (volatile u32 *) 0xA4600000;
+        u32 len = (u32) _practiceSegmentRomEnd - (u32) _practiceSegmentRomStart;
+        u32 *p = (u32 *) _practiceSegmentNoloadStart;
+
+        while (pi[4] & 3) { }                                        /* PI busy? */
+        pi[0] = (u32) _practiceSegmentStart & 0x1FFFFFFF;            /* DRAM addr */
+        pi[1] = 0x10000000 + (u32) _practiceSegmentRomStart;         /* CART addr */
+        pi[3] = len - 1;                                             /* WR_LEN=go */
+        while (pi[4] & 3) { }                                        /* wait done */
+
+        while (p < (u32 *) _practiceSegmentNoloadEnd) {              /* zero BSS */
+            *p++ = 0;
+        }
+    }
+#endif /* 0 (BISECT-B) */
 
     osInitialize();
     stub_main_1();

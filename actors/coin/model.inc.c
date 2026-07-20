@@ -1,7 +1,12 @@
 // Coin
 
+// The coin textures are IA16 (grayscale) modulated by these quads' VERTEX
+// colors, so the per-type coin color lives in the cn[] bytes below.
+// 'static const' removed on all three: patched at runtime by
+// practice/misc_colors.c (custom coin colors).
+
 // 0x030056C0
-static const Vtx coin_seg3_vertex_030056C0[] = {
+Vtx coin_seg3_vertex_030056C0[] = {
     {{{   -32,      0,      0}, 0, {     0,   1984}, {0xff, 0xff, 0x00, 0xff}}},
     {{{    32,      0,      0}, 0, {  1984,   1984}, {0xff, 0xff, 0x00, 0xff}}},
     {{{    32,     64,      0}, 0, {  1984,      0}, {0xff, 0xff, 0x00, 0xff}}},
@@ -9,7 +14,7 @@ static const Vtx coin_seg3_vertex_030056C0[] = {
 };
 
 // 0x03005700
-static const Vtx coin_seg3_vertex_03005700[] = {
+Vtx coin_seg3_vertex_03005700[] = {
     {{{   -50,      0,      0}, 0, {     0,   1984}, {0x78, 0x78, 0xff, 0xff}}},
     {{{    50,      0,      0}, 0, {  1984,   1984}, {0x78, 0x78, 0xff, 0xff}}},
     {{{    50,    100,      0}, 0, {  1984,      0}, {0x78, 0x78, 0xff, 0xff}}},
@@ -17,7 +22,7 @@ static const Vtx coin_seg3_vertex_03005700[] = {
 };
 
 // 0x03005740
-static const Vtx coin_seg3_vertex_03005740[] = {
+Vtx coin_seg3_vertex_03005740[] = {
     {{{   -35,      0,      0}, 0, {     0,   1984}, {0xff, 0x00, 0x00, 0xff}}},
     {{{    35,      0,      0}, 0, {  1984,   1984}, {0xff, 0x00, 0x00, 0xff}}},
     {{{    35,     70,      0}, 0, {  1984,      0}, {0xff, 0x00, 0x00, 0xff}}},

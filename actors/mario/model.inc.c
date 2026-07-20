@@ -1,37 +1,37 @@
 // Mario
 
 // 0x04000000 # solid color blue - butt, left thigh, right thigh - all poly types
-static const Lights1 mario_blue_lights_group = gdSPDefLights1(
+Lights1 mario_blue_lights_group = gdSPDefLights1(
     0x00, 0x00, 0x7f,
     0x00, 0x00, 0xff, 0x28, 0x28, 0x28
 );
 
 // 0x04000018 # solid color red - left & right arm, torso (tshirt part), caps - all poly types
-static const Lights1 mario_red_lights_group = gdSPDefLights1(
+Lights1 mario_red_lights_group = gdSPDefLights1(
     0x7f, 0x00, 0x00,
     0xff, 0x00, 0x00, 0x28, 0x28, 0x28
 );
 
 // 0x04000030 # solid color white - metal butt & left thigh - normal left & right hand closed & open (with cap too) and all wings - all poly types
-static const Lights1 mario_white_lights_group = gdSPDefLights1(
+Lights1 mario_white_lights_group = gdSPDefLights1(
     0x7f, 0x7f, 0x7f,
     0xff, 0xff, 0xff, 0x28, 0x28, 0x28
 );
 
 // 0x04000048 # solid color brown 1 - foot - all poly types
-static const Lights1 mario_brown1_lights_group = gdSPDefLights1(
+Lights1 mario_brown1_lights_group = gdSPDefLights1(
     0x39, 0x0e, 0x07,
     0x72, 0x1c, 0x0e, 0x28, 0x28, 0x28
 );
 
 // 0x04000060 # solid color beige skin - face (cap on and off dls) - all poly types
-static const Lights1 mario_beige_lights_group = gdSPDefLights1(
+Lights1 mario_beige_lights_group = gdSPDefLights1(
     0x7f, 0x60, 0x3c,
     0xfe, 0xc1, 0x79, 0x28, 0x28, 0x28
 );
 
 // 0x04000078  # solid color brown 2 - hair - all poly types
-static const Lights1 mario_brown2_lights_group = gdSPDefLights1(
+Lights1 mario_brown2_lights_group = gdSPDefLights1(
     0x39, 0x03, 0x00,
     0x73, 0x06, 0x00, 0x28, 0x28, 0x28
 );
@@ -42,12 +42,20 @@ ALIGNED8 static const Texture mario_texture_metal[] = {
 };
 
 // 0x04001090
-ALIGNED8 static const Texture mario_texture_yellow_button[] = {
+/* S65: 'static const' removed so the practice ghost-replay tint (cap_emblem.c)
+   can link to + recolour this 32x32 RGBA16 button texture at runtime (overall
+   buttons -> blue while the replay ghost look is active). Same de-const trick as
+   mario_texture_m_logo above. Layout/contents unchanged for the vanilla build. */
+ALIGNED8 Texture mario_texture_yellow_button[] = {
 #include "actors/mario/mario_overalls_button.rgba16.inc.c"
 };
 
 // 0x04001890
-ALIGNED8 static const Texture mario_texture_m_logo[] = {
+/* S50d: 'static const' removed so the practice cap-emblem feature (cap_emblem.c)
+   can link to + rewrite this 32x32 RGBA16 texture at runtime to draw a chosen
+   letter on Mario's cap. Same de-const trick as the mario_*_lights_group symbols
+   used by mario_colors.c. Layout/contents unchanged for the vanilla build. */
+ALIGNED8 Texture mario_texture_m_logo[] = {
 #include "actors/mario/mario_logo.rgba16.inc.c"
 };
 
@@ -62,17 +70,20 @@ ALIGNED8 static const Texture mario_texture_mustache[] = {
 };
 
 // 0x04003090
-ALIGNED8 static const Texture mario_texture_eyes_front[] = {
+/* S65: 'static const' removed (like mario_texture_m_logo) so the practice
+   ghost-replay tint (cap_emblem.c) can recolour the eyes at runtime — white
+   sclera -> blue, iris/pupil -> red. Unchanged for the vanilla build. */
+ALIGNED8 Texture mario_texture_eyes_front[] = {
 #include "actors/mario/mario_eyes_center.rgba16.inc.c"
 };
 
 // 0x04003890
-ALIGNED8 static const Texture mario_texture_eyes_half_closed[] = {
+ALIGNED8 Texture mario_texture_eyes_half_closed[] = {
 #include "actors/mario/mario_eyes_half_closed.rgba16.inc.c"
 };
 
 // 0x04004090
-ALIGNED8 static const Texture mario_texture_eyes_closed[] = {
+ALIGNED8 Texture mario_texture_eyes_closed[] = {
 #include "actors/mario/mario_eyes_closed.rgba16.inc.c"
 };
 
@@ -89,27 +100,27 @@ ALIGNED8 static const Texture mario_texture_eyes_closed_unused2[] = {
 };
 
 // 0x04005890
-ALIGNED8 static const Texture mario_texture_eyes_right[] = {
+ALIGNED8 Texture mario_texture_eyes_right[] = {
 #include "actors/mario/mario_eyes_left_unused.rgba16.inc.c"
 };
 
 // 0x04006090
-ALIGNED8 static const Texture mario_texture_eyes_left[] = {
+ALIGNED8 Texture mario_texture_eyes_left[] = {
 #include "actors/mario/mario_eyes_right_unused.rgba16.inc.c"
 };
 
 // 0x04006890
-ALIGNED8 static const Texture mario_texture_eyes_up[] = {
+ALIGNED8 Texture mario_texture_eyes_up[] = {
 #include "actors/mario/mario_eyes_up_unused.rgba16.inc.c"
 };
 
 // 0x04007090
-ALIGNED8 static const Texture mario_texture_eyes_down[] = {
+ALIGNED8 Texture mario_texture_eyes_down[] = {
 #include "actors/mario/mario_eyes_down_unused.rgba16.inc.c"
 };
 
 // 0x04007890
-ALIGNED8 static const Texture mario_texture_eyes_dead[] = {
+ALIGNED8 Texture mario_texture_eyes_dead[] = {
 #include "actors/mario/mario_eyes_dead.rgba16.inc.c"
 };
 

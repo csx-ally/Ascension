@@ -34,7 +34,8 @@ static struct ObjectHitbox sMantaRayHitbox = {
  * Initializes the manta ray when spawned.
  */
 void bhv_manta_ray_init(void) {
-    struct Object *ringManager = spawn_object(o, MODEL_NONE, bhvMantaRayRingManager);
+    struct Object *ringManager;
+    ringManager = spawn_object(o, MODEL_NONE, bhvMantaRayRingManager);
     o->parentObj = ringManager;
     obj_set_hitbox(o, &sMantaRayHitbox);
     cur_obj_scale(2.5f);

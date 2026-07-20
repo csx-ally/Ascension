@@ -6,8 +6,13 @@
 #include "macros.h"
 #include "types.h"
 
-extern struct GraphNodeObject gMirrorMario;
+/* The compiler lays out mario_misc.c's .bss in reverse order of these extern
+   declarations; this order reproduces the retail layout (gMirrorMario @
+   0x8033B350 before gBodyStates @ 0x8033B3B0 in the US ROM). Since 
+   the PRACTICE_ROM=1 build uses the SAME order — its vanilla image must be
+   byte-identical to the pure build. */
 extern struct MarioBodyState gBodyStates[2];
+extern struct GraphNodeObject gMirrorMario;
 
 Gfx *geo_draw_mario_head_goddard(s32 callContext, struct GraphNode *node, Mat4 *c);
 void bhv_toad_message_loop(void);

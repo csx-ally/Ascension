@@ -567,7 +567,7 @@ void *get_quad_collection_from_id(u32 id) {
         case JRB_MOVTEX_WATER:
             return jrb_movtex_water;
         case JRB_MOVTEX_INITIAL_MIST:
-            return jrb_movtex_initial_mist;
+            return jrb_movtex_initial_mist;   /* STAGE > JRB MIST hooked in geo_movtex_draw_water_regions */
         case JRB_MOVTEX_SUNKEN_SHIP_WATER:
             return jrb_movtex_sunken_ship_water;
         case THI_MOVTEX_AREA1_WATER:

@@ -1,7 +1,9 @@
 // Transparent Star
 
 // 0x0302C488
-static const Lights1 transparent_star_seg3_lights_0302C488 = gdSPDefLights1(
+// 'static const' removed: patched at runtime by practice/misc_colors.c
+// (custom star colors tint the collected/transparent star via this light)
+Lights1 transparent_star_seg3_lights_0302C488 = gdSPDefLights1(
     0x03, 0x05, 0x17,
     0x1e, 0x32, 0xe6, 0x28, 0x28, 0x28
 );

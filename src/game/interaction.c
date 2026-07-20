@@ -128,7 +128,8 @@ static u32 sBackwardKnockbackActions[][3] = {
 };
 
 static u8 sDisplayingDoorText = FALSE;
-static u8 sJustTeleported = FALSE;
+/* (de-static'd for the practice teleporter-grace hooks — byte-neutral) */
+u8 sJustTeleported = FALSE;
 static u8 sPSSSlideStarted = FALSE;
 
 /**
@@ -1811,6 +1812,7 @@ void mario_process_interactions(struct MarioState *m) {
     if (!(m->marioObj->collidedObjInteractTypes & (INTERACT_WARP_DOOR | INTERACT_DOOR))) {
         sDisplayingDoorText = FALSE;
     }
+
     if (!(m->marioObj->collidedObjInteractTypes & INTERACT_WARP)) {
         sJustTeleported = FALSE;
     }
